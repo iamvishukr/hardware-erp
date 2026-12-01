@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
-import { hasDatabase } from "@/lib/db";
+import { databaseProblem, hasDatabase } from "@/lib/db";
 import "./globals.css";
 
 export const dynamic = "force-dynamic";
@@ -12,6 +12,15 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = { themeColor: "#ea580c" };
+
+function DatabaseProblem({ message }: { message: string }) {
+  return (
+    <main className="mx-auto max-w-xl px-6 py-16">
+      <h1 className="text-2xl font-semibold">Database needs attention</h1>
+      <p className="mt-3 text-slate-600">{message}</p>
+    </main>
+  );
+}
 
 function NoDatabase() {
   return (
@@ -28,10 +37,13 @@ function NoDatabase() {
   );
 }
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const problem = hasDatabase() ? await databaseProblem() : null;
   return (
     <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable} antialiased`}>
-      <body className="min-h-screen font-sans">{hasDatabase() ? children : <NoDatabase />}</body>
+      <body className="min-h-screen font-sans">
+        {!hasDatabase() ? <NoDatabase /> : problem ? <DatabaseProblem message={problem} /> : children}
+      </body>
     </html>
   );
 }
